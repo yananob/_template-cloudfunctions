@@ -55,6 +55,7 @@ Google Cloud Functions (PHP 8.4) 上で動作するアプリケーションの�
 | :--- | :--- | :--- |
 | `APP_ENV` | 実行環境（`production`, `test`, `local`）。 | はい |
 | `GCP_PROJECT_ID` | Google Cloud プロジェクト ID。 | 推奨 |
+| `GEMINI_API_KEY_XXXX` | Gemini API キー（GCP Secret Manager からサービス別に設定）。 | Gemini API 使用時 |
 | `LINE_TOKENS_N_TARGETS` | LINE 送信先およびトークンのマッピング（JSON形式）。 | 必要に応じて |
 
 ---

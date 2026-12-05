@@ -129,6 +129,32 @@ class AppConfig
     }
 
     /**
+     * 指定されたサービスの Gemini API キーを取得します。
+     *
+     * @param string $serviceSuffix サービス識別子 (例: 'OML')
+     * @return string Gemini API キー
+     * @throws RuntimeException キー名が不正な場合やキーを取得できない場合
+     */
+    public static function getGeminiApiKey(string $serviceSuffix): string
+    {
+        if (!preg_match('/\A[A-Z0-9_]+\z/', $serviceSuffix)) {
+            throw new RuntimeException('Gemini API key service suffix must contain only uppercase letters, digits, and underscores.');
+        }
+
+        $variableName = 'GEMINI_API_KEY_' . $serviceSuffix;
+        $apiKey = getenv($variableName);
+        if (!is_string($apiKey) || trim($apiKey) === '') {
+            $apiKey = $_ENV[$variableName] ?? $_SERVER[$variableName] ?? null;
+        }
+
+        if (!is_string($apiKey) || trim($apiKey) === '') {
+            throw new RuntimeException($variableName . ' is not set.');
+        }
+
+        return trim($apiKey);
+    }
+
+    /**
      * LINE 送信設定 (LINE_TOKENS_N_TARGETS) をパースして取得します。
      *
      * @return array{tokens: array<string, string>, target_ids: array<string, string>} トークンと送信先IDのマッピング

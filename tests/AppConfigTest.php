@@ -15,6 +15,7 @@ class AppConfigTest extends TestCase
     private string|false $originalGoogleCloudProject;
     private string|false $originalGcloudProject;
     private string|false $originalLineTokens;
+    private string|false $originalGeminiApiKey;
 
     protected function setUp(): void
     {
@@ -24,6 +25,7 @@ class AppConfigTest extends TestCase
         $this->originalGoogleCloudProject = getenv('GOOGLE_CLOUD_PROJECT');
         $this->originalGcloudProject = getenv('GCLOUD_PROJECT');
         $this->originalLineTokens = getenv('LINE_TOKENS_N_TARGETS');
+        $this->originalGeminiApiKey = getenv('GEMINI_API_KEY_TEST');
     }
 
     protected function tearDown(): void
@@ -33,6 +35,7 @@ class AppConfigTest extends TestCase
         $this->restoreEnv('GOOGLE_CLOUD_PROJECT', $this->originalGoogleCloudProject);
         $this->restoreEnv('GCLOUD_PROJECT', $this->originalGcloudProject);
         $this->restoreEnv('LINE_TOKENS_N_TARGETS', $this->originalLineTokens);
+        $this->restoreEnv('GEMINI_API_KEY_TEST', $this->originalGeminiApiKey);
 
         unset(
             $_ENV['APP_ENV'],
@@ -40,7 +43,9 @@ class AppConfigTest extends TestCase
             $_ENV['GCP_PROJECT_ID'],
             $_SERVER['GCP_PROJECT_ID'],
             $_ENV['LINE_TOKENS_N_TARGETS'],
-            $_SERVER['LINE_TOKENS_N_TARGETS']
+            $_SERVER['LINE_TOKENS_N_TARGETS'],
+            $_ENV['GEMINI_API_KEY_TEST'],
+            $_SERVER['GEMINI_API_KEY_TEST']
         );
 
         parent::tearDown();
@@ -159,6 +164,38 @@ class AppConfigTest extends TestCase
                 putenv("PATH={$originalPath}");
             }
         }
+    }
+
+    public function testGetGeminiApiKey(): void
+    {
+        putenv('GEMINI_API_KEY_TEST=test-gemini-api-key');
+
+        $this->assertSame('test-gemini-api-key', AppConfig::getGeminiApiKey('TEST'));
+    }
+
+    public function testGetGeminiApiKeyFromSuperglobals(): void
+    {
+        putenv('GEMINI_API_KEY_TEST');
+        $_ENV['GEMINI_API_KEY_TEST'] = 'super-env-gemini-api-key';
+
+        $this->assertSame('super-env-gemini-api-key', AppConfig::getGeminiApiKey('TEST'));
+    }
+
+    public function testGetGeminiApiKeyThrowsExceptionWhenNotFound(): void
+    {
+        putenv('GEMINI_API_KEY_TEST');
+        unset($_ENV['GEMINI_API_KEY_TEST'], $_SERVER['GEMINI_API_KEY_TEST']);
+
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('GEMINI_API_KEY_TEST is not set.');
+        AppConfig::getGeminiApiKey('TEST');
+    }
+
+    public function testGetGeminiApiKeyRejectsInvalidServiceSuffix(): void
+    {
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('Gemini API key service suffix must contain only uppercase letters, digits, and underscores.');
+        AppConfig::getGeminiApiKey('test');
     }
 
     public function testGetLineConfigDefaultWhenUnset(): void

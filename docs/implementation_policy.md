@@ -28,13 +28,17 @@
 | 変数名 | 説明 | 備考 |
 | :--- | :--- | :--- |
 | `APP_ENV` | 実行環境の指定。`production`, `test`, `development` のいずれか。 | デフォルト値はなしにする（設定の問題が分かりやすくなるよう）|
-| `OPENAI_KEY_XXXX` | OpenAI API のシークレットキー。 | `XXXX` はアプリごとに変える |
+| `GEMINI_API_KEY_XXXX` | Gemini API のシークレットキー。 | GCP Secret Manager に登録し、`XXXX` はサービスごとに変える |
 | `K_SERVICE` | Cloud Functions のサービス名。 | URLの組み立てなどに使用 |
 | `LINE_TOKENS_N_TARGETS` | LINE 送信用トークンと送信先IDのマッピング（JSON形式）。 | 複数環境/複数Botのルーティング管理用 |
 
 ### 環境変数の取得方法
 
 原則として直接 `getenv()` を呼び出すのではなく、`src/AppConfig.php` 等を介して取得します。これにより、デフォルト値の設定や環境ごとのロジック変更を抽象化します。
+
+Gemini API を使用するサービスでは、GCP Secret Manager に `GEMINI_API_KEY_XXXX` という名前でAPIキーを登録し、Cloud Functions のデプロイ設定 (`secrets_config`) で同名のシークレット環境変数として公開します。ローカル開発では `tests/secrets.sh` にサービス別のシークレット名を追加して取得します。GitHub Secrets やソースコードにAPIキーを保存しないでください。`AppConfig::getGeminiApiKey('XXXX')` で取得し、キーが未設定の場合は例外として扱います。`XXXX` はサービスごとに異なる識別子にします。
+
+Gemini のモデルは `gemini-3.5-flash-lite` を使用します。デバッグ時にリクエスト内容を確認できるよう、送信するリクエスト本文を Monolog でログに出力してください。認証ヘッダーやAPIキーはログに含めず、本文に個人情報や機密情報が含まれる場合のログ取扱いにも注意してください。
 
 ### LINE 送信設定 (`LINE_TOKENS_N_TARGETS`) の詳細
 
@@ -87,7 +91,7 @@ $firestore = new FirestoreClient($firestoreConfig);
 - **環境の識別**:
   - テスト環境では、本番環境と区別しやすくするため、画面上部に現在のベースパスとリクエストパスをオーバーレイで表示します。
 - **デプロイとシークレット**:
-  デプロイは GitHub Actions (`.github/workflows/deploy-*.yaml`) で自動化します。機密性の高い環境変数は、GitHub Secrets に保存され、デプロイ時に Cloud Functions の環境変数として設定されます。
+  デプロイは GitHub Actions (`.github/workflows/deploy-*.yaml`) で自動化します。Gemini API キーなどの機密情報は GCP Secret Manager に保存し、デプロイ設定で Cloud Functions にシークレット環境変数として公開します。GitHub Secrets はデプロイに必要な認証情報のみに使用し、アプリケーションのAPIキーを複製して保存しないでください。
 - 処理状況が分かるように、適宜ログを出力する。ログ出力には monolog を使う。
 
 ---
